@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOTD- & Farbcode-Generator | EliWeg22</title>
+  <link rel="icon" type="image/png" href="bar.png" />
+  <!-- Tailwind CSS für sauberes, responsives Layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono + Minecraft-ähnliche Pixel-Schrift -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-main: #0b0d12;
+      --bg-card: #141720;
+      --bg-card-hover: #1b1f2b;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Obere Navigationsleiste aus der Vorlage */
+    .topbar {
+      width: 100%;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(11, 13, 18, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-btn {
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      text-decoration: none;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .home-btn:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .home-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--accent);
+    }
+
+    .site-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: contain;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .content-container {
+      width: 100%;
+      max-width: 1024px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+      flex: 1;
+    }
+
+    /* Custom Cards im Design der Vorlage */
+    .el-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+    }
+
+    /* Minecraft Server-List Preview Styling */
+    .mc-preview-box {
+      background-color: #101010;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78)),
+        repeating-linear-gradient(45deg, #181818 25%, transparent 25%, transparent 75%, #181818 75%, #181818),
+        repeating-linear-gradient(45deg, #181818 25%, #121212 25%, #121212 75%, #181818 75%, #181818);
+      background-position: 0 0, 0 0, 16px 16px;
+      background-size: 32px 32px;
+      border: 2px solid #2d2d2d;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.85);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .mc-text-shadow {
+      text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Obfuscated (&k) Animation */
+    @keyframes mcMagic {
+      0% { opacity: 1; transform: translateY(0px); }
+      25% { opacity: 0.6; transform: translateY(-1px); }
+      50% { opacity: 1; transform: translateY(1px); }
+      75% { opacity: 0.7; transform: translateY(0px); }
+      100% { opacity: 1; }
+    }
+    .mc-magic {
+      display: inline-block;
+      animation: mcMagic 0.12s infinite;
+      filter: blur(0.4px);
+    }
+
+    /* Color Swatch Buttons */
+    .color-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .color-btn:hover {
+      transform: scale(1.1);
+      z-index: 10;
+    }
+    .color-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Custom Tooltip */
+    .has-tooltip {
+      position: relative;
+    }
+    .has-tooltip::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #1f2433;
+      color: #f3f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 50;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .has-tooltip:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Toast Notification */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Oben links: Haus-Knopf, rechts daneben das Logo -->
+  <header class="topbar">
+    <div class="nav-left">
+      <a href="https://eliweg22.github.io/" class="home-btn" title="Startseite" aria-label="Startseite">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
+        </svg>
+      </a>
+      <img
+        src="logo.png"
+        alt="Logo"
+        class="site-logo"
+        onerror="this.style.visibility='hidden'"
+      />
+      <span class="text-sm font-semibold tracking-wide text-gray-300 hidden sm:inline-block ml-1">
+        Minecraft Server Tools
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button onclick="shareDraftLink()" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 font-medium transition flex items-center gap-1.5 cursor-pointer" title="Kopiert einen teilbaren Link mit deiner aktuellen MOTD">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span>Entwurf teilen</span>
+      </button>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium hidden sm:inline-block">
+        1.8 – 1.21+ Support
+      </span>
+    </div>
+  </header>
+
+  <!-- Hauptinhalt -->
+  <main class="content-container space-y-6">
+
+    <!-- Titelbereich -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          MOTD- & Farbcode-Generator
+        </h1>
+        <p class="text-sm sm:text-base text-gray-400 mt-1">
+          Erstelle moderne Minecraft-Serverbeschreibungen mit klassischen Farbcodes, Hex-Farben und MiniMessage-Verläufen.
+        </p>
+      </div>
+
+      <!-- Schnell-Vorlagen -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-gray-400 mr-1">Vorlagen:</span>
+        <button onclick="applyPreset('network')" class="text-xs px-3 py-1.5 rounded-lg bg-[#1b1f2b] hover:bg-indigo-600/20 hover:text-indigo-300 border border-white/10 transition cursor-pointer">
+          Netzwerk
+        </button>
+        <button onclick="applyPreset('smp')" class="text-xs px-3 py-1.5 rounded-lg bg-[#1b1f2b] hover:bg-emerald-600/20 hover:text-emerald-300 border border-white/10 transition cursor-pointer">
+          Survival SMP
+        </button>
+        <button onclick="applyPreset('maintenance')" class="text-xs px-3 py-1.5 rounded-lg bg-[#1b1f2b] hover:bg-amber-600/20 hover:text-amber-300 border border-white/10 transition cursor-pointer">
+          Wartungsarbeiten
+        </button>
+      </div>
+    </div>
+
+    <!-- LIVE-VORSCHAU (Minecraft Serverliste) -->
+    <section class="el-card p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Live-Serverlisten-Vorschau</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="autoCenterLines()" class="text-xs px-2.5 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 transition cursor-pointer flex items-center gap-1" title="Berechnet die exakte Minecraft-Pixelbreite und fügt vorne Leerzeichen ein">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="18" y1="10" x2="6" y2="10"></line>
+              <line x1="21" y1="6" x2="3" y2="6"></line>
+              <line x1="21" y1="14" x2="3" y2="14"></line>
+              <line x1="18" y1="18" x2="6" y2="18"></line>
+            </svg>
+            <span>Zeilen auto-zentrieren</span>
+          </button>
+          <button onclick="toggleCenterPreview()" id="centerBtn" class="text-xs px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition cursor-pointer" title="Nur optische Vorschau-Zentrierung umschalten">
+            Zentrieren-Hilfe
+          </button>
+        </div>
+      </div>
+
+      <!-- Minecraft Multiplayer List Item -->
+      <div class="mc-preview-box rounded-xl p-3.5 sm:p-4 flex items-start gap-3.5 sm:gap-4 overflow-x-auto">
+        <!-- 64x64 Server Icon mit Upload-Funktion -->
+        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+          <label for="serverIconInput" class="w-16 h-16 rounded-md bg-[#1e1e1e] border border-white/15 hover:border-indigo-400 flex items-center justify-center overflow-hidden relative shadow-md cursor-pointer group transition" title="Eigenes Server-Icon (64×64 px) hochladen">
+            <img id="serverIconImg" class="w-full h-full object-cover hidden" alt="Server Icon" />
+            <svg id="serverIconDefault" viewBox="0 0 64 64" class="w-full h-full">
+              <rect width="64" height="64" fill="#181c26"/>
+              <rect x="12" y="16" width="40" height="36" rx="4" fill="#6b4423"/>
+              <path d="M12 20 C12 17.8 13.8 16 16 16 L48 16 C50.2 16 52 17.8 52 20 L52 28 L44 28 L44 32 L36 32 L36 26 L26 26 L26 30 L18 30 L18 26 L12 26 Z" fill="#4ade80"/>
+              <rect x="20" y="36" width="6" height="6" fill="#523319"/>
+              <rect x="38" y="40" width="8" height="6" fill="#523319"/>
+            </svg>
+            <!-- Hover Overlay -->
+            <div class="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-[10px] text-white font-medium transition text-center px-1">
+              <span>Icon</span>
+              <span class="text-indigo-300">64×64</span>
+            </div>
+          </label>
+          <input type="file" id="serverIconInput" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleIconUpload(event)" />
+          <button id="resetIconBtn" onclick="resetServerIcon()" class="hidden text-[10px] text-gray-400 hover:text-rose-400 transition cursor-pointer">
+            Reset Icon
+          </button>
+        </div>
+
+        <!-- Server Name, Ping & MOTD Zeilen -->
+        <div class="flex-1 min-w-[300px]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-white font-semibold text-sm sm:text-base tracking-wide">Minecraft Server</span>
+            <div class="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
+              <span><span class="text-gray-300">42</span><span class="text-gray-500">/</span><span class="text-gray-300">250</span></span>
+              <!-- Grüne Ping-Balken -->
+              <div class="flex items-end gap-[2px] h-3.5" title="Ping: 14ms">
+                <span class="w-1 h-1.5 bg-[#00ff00]"></span>
+                <span class="w-1 h-2 bg-[#00ff00]"></span>
+                <span class="w-1 h-2.5 bg-[#00ff00]"></span>
+                <span class="w-1 h-3 bg-[#00ff00]"></span>
+                <span class="w-1 h-3.5 bg-[#00ff00]"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOTD Zeile 1 & Zeile 2 -->
+          <div class="space-y-0.5 text-sm sm:text-[15px] leading-snug select-all">
+            <div id="previewLine1" class="min-h-[22px] whitespace-pre mc-text-shadow text-[#AAAAAA]"></div>
+            <div id="previewLine2" class="min-h-[22px] whitespace-pre mc-text-shadow text-[#AAAAAA]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Syntax-Check Hinweis-Banner -->
+      <div id="syntaxWarning" class="hidden mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs text-amber-200">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span id="syntaxWarningText">Hinweis zur Syntax erkannt.</span>
+        </div>
+        <button id="syntaxSwitchBtn" onclick="switchToSuggestedMode()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold whitespace-nowrap transition cursor-pointer">
+          Modus wechseln
+        </button>
+      </div>
+    </section>
+
+    <!-- EDITOR & WERKZEUGE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Linke Spalte: Eingabefelder & Farbpalette (7 Spalten) -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="el-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">MOTD-Editor</h2>
+            <div class="flex items-center gap-1.5 text-xs bg-black/40 p-1 rounded-lg border border-white/10">
+              <button onclick="setFormatMode('legacy')" id="modeLegacyBtn" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition cursor-pointer">
+                Standard (&amp; / &#amp;Hex)
+              </button>
+              <button onclick="setFormatMode('minimessage')" id="modeMiniBtn" class="px-2.5 py-1 rounded-md text-gray-400 hover:text-white font-medium transition cursor-pointer">
+                MiniMessage (&lt;tags&gt;)
+              </button>
+            </div>
+          </div>
+
+          <!-- Zeile 1 Input -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="line1Input" class="text-xs font-medium text-gray-300">Zeile 1 (Oben)</label>
+              <span id="charCount1" class="text-xs text-gray-500">0 Zeichen</span>
+            </div>
+            <input
+              type="text"
+              id="line1Input"
+              onfocus="activeInput = this"
+              oninput="updateAll()"
+              placeholder="z.B. &#6366f1&lMEIN SERVER &8» &7Dein Abenteuer beginnt!"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0d12] border border-white/10 focus:border-indigo-500 focus:outline-none text-sm font-mono text-gray-100 placeholder-gray-600 transition"
+            />
+          </div>
+
+          <!-- Zeile 2 Input -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="line2Input" class="text-xs font-medium text-gray-300">Zeile 2 (Unten)</label>
+              <span id="charCount2" class="text-xs text-gray-500">0 Zeichen</span>
+            </div>
+            <input
+              type="text"
+              id="line2Input"
+              onfocus="activeInput = this"
+              oninput="updateAll()"
+              placeholder="z.B. &aNeu: &fCityBuild & SMP &8| &eVersion 1.21.4"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0d12] border border-white/10 focus:border-indigo-500 focus:outline-none text-sm font-mono text-gray-100 placeholder-gray-600 transition"
+            />
+          </div>
+
+          <!-- Klassische 16 Minecraft-Farben -->
+          <div class="pt-2">
+            <span class="block text-xs font-medium text-gray-400 mb-2">Minecraft-Farben (Klicken zum Einfügen)</span>
+            <div class="grid grid-cols-8 gap-2" id="colorPalette">
+              <!-- Wird per JS befüllt -->
+            </div>
+          </div>
+
+          <!-- Text-Formatierungen & Symbole -->
+          <div class="pt-2 border-t border-white/5">
+            <span class="block text-xs font-medium text-gray-400 mb-2">Formatierung & Sonderzeichen</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="insertFormat('l', 'bold')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-[#0b0d12] hover:bg-white/10 border border-white/10 text-xs font-bold text-white cursor-pointer" data-tooltip="&l / <bold> – Fetter Text">
+                Fett (&amp;l)
+              </button>
+              <button onclick="insertFormat('o', 'italic')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-[#0b0d12] hover:bg-white/10 border border-white/10 text-xs italic text-white cursor-pointer" data-tooltip="&o / <italic> – Kursiver Text">
+                Kursiv (&amp;o)
+              </button>
+              <button onclick="insertFormat('n', 'underlined')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-[#0b0d12] hover:bg-white/10 border border-white/10 text-xs underline text-white cursor-pointer" data-tooltip="&n / <underlined> – Unterstrichen">
+                Unterstrichen (&amp;n)
+              </button>
+              <button onclick="insertFormat('m', 'strikethrough')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-[#0b0d12] hover:bg-white/10 border border-white/10 text-xs line-through text-white cursor-pointer" data-tooltip="&m / <strikethrough> – Durchgestrichen">
+                Durchgestrichen (&amp;m)
+              </button>
+              <button onclick="insertFormat('k', 'obfuscated')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-[#0b0d12] hover:bg-white/10 border border-white/10 text-xs text-purple-300 cursor-pointer" data-tooltip="&k / <obfuscated> – Magisch / Animiert">
+                Magisch (&amp;k)
+              </button>
+              <button onclick="insertFormat('r', 'reset')" class="has-tooltip px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs text-red-300 cursor-pointer" data-tooltip="&r / <reset> – Alle Formatierungen zurücksetzen">
+                Reset (&amp;r)
+              </button>
+            </div>
+
+            <!-- Beliebte Server-Symbole mit Hover-Tooltips -->
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+              <button onclick="insertText('»')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-gray-200 cursor-pointer" data-tooltip="» – Doppelpfeil rechts">»</button>
+              <button onclick="insertText('«')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-gray-200 cursor-pointer" data-tooltip="« – Doppelpfeil links">«</button>
+              <button onclick="insertText('•')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-gray-200 cursor-pointer" data-tooltip="• – Aufzählungspunkt">•</button>
+              <button onclick="insertText('┃')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-gray-200 cursor-pointer" data-tooltip="┃ – Trennlinie vertikal">┃</button>
+              <button onclick="insertText('★')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-amber-400 cursor-pointer" data-tooltip="★ – Ausgefüllter Stern">★</button>
+              <button onclick="insertText('⚡')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-yellow-300 cursor-pointer" data-tooltip="⚡ – Blitz-Symbol">⚡</button>
+              <button onclick="insertText('✔')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-emerald-400 cursor-pointer" data-tooltip="✔ – Häkchen">✔</button>
+              <button onclick="insertText('✖')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-rose-400 cursor-pointer" data-tooltip="✖ – Kreuz / Schließen">✖</button>
+              <button onclick="insertText('❤')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-red-500 cursor-pointer" data-tooltip="❤ – Herz-Symbol">❤</button>
+              <button onclick="insertText('⚔')" class="has-tooltip w-8 h-8 rounded-lg bg-[#0b0d12] hover:bg-indigo-500/20 border border-white/10 text-sm text-gray-200 cursor-pointer" data-tooltip="⚔ – Gekreuzte Schwerter (PvP)">⚔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechte Spalte: Hex-Picker, Gradient-Generator & Export (5 Spalten) -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Hex-Farbe & MiniMessage-Gradient Generator -->
+        <div class="el-card p-5 sm:p-6 space-y-4">
+          <h2 class="text-base font-semibold text-white">Hex & MiniMessage-Verlauf</h2>
+
+          <!-- Einzelne Hex-Farbe -->
+          <div class="flex items-center gap-2.5">
+            <input type="color" id="singleHexPicker" value="#6366f1" class="w-10 h-10 rounded-lg bg-transparent border border-white/15 cursor-pointer" />
+            <input type="text" id="singleHexText" value="#6366f1" maxlength="7" oninput="syncHexInput(this.value)" class="w-24 px-2.5 py-2 rounded-lg bg-[#0b0d12] border border-white/10 text-xs font-mono text-gray-200 uppercase" />
+            <button onclick="insertSingleHex()" class="flex-1 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
+              Hex einfügen
+            </button>
+          </div>
+
+          <!-- Gradient Generator -->
+          <div class="pt-3 border-t border-white/5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="block text-xs font-medium text-gray-300">Farbverlauf (Gradient) erstellen</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-indigo-300 cursor-pointer select-none">
+                <input type="checkbox" id="useMidColor" onchange="toggleMidColor()" class="accent-indigo-500 rounded" />
+                <span>3. Mittelfarbe</span>
+              </label>
+            </div>
+
+            <div id="gradColorGrid" class="grid grid-cols-2 gap-2">
+              <div class="flex items-center gap-2 bg-[#0b0d12] p-1.5 rounded-lg border border-white/10">
+                <input type="color" id="gradStart" value="#6366f1" oninput="updateGradPreview()" class="w-7 h-7 rounded cursor-pointer bg-transparent" />
+                <span class="text-xs text-gray-400">Start</span>
+              </div>
+              <div id="gradMidContainer" class="hidden items-center gap-2 bg-[#0b0d12] p-1.5 rounded-lg border border-white/10">
+                <input type="color" id="gradMid" value="#a855f7" oninput="updateGradPreview()" class="w-7 h-7 rounded cursor-pointer bg-transparent" />
+                <span class="text-xs text-gray-400">Mitte</span>
+              </div>
+              <div class="flex items-center gap-2 bg-[#0b0d12] p-1.5 rounded-lg border border-white/10">
+                <input type="color" id="gradEnd" value="#ec4899" oninput="updateGradPreview()" class="w-7 h-7 rounded cursor-pointer bg-transparent" />
+                <span class="text-xs text-gray-400">Ende</span>
+              </div>
+            </div>
+
+            <div id="gradBarPreview" class="h-2.5 w-full rounded-full" style="background: linear-gradient(90deg, #6366f1, #ec4899);"></div>
+
+            <div class="flex gap-2">
+              <input type="text" id="gradTextInput" placeholder="Text für Verlauf..." value="MEIN NETZWERK" class="flex-1 px-3 py-2 rounded-lg bg-[#0b0d12] border border-white/10 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              <label class="flex items-center gap-1.5 text-xs text-gray-300 px-2 bg-[#0b0d12] rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" id="gradBold" checked class="accent-indigo-500" />
+                <span>Fett</span>
+              </label>
+            </div>
+
+            <button onclick="insertGradient()" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-pink-600 hover:opacity-95 text-xs font-semibold text-white transition cursor-pointer shadow-md">
+              Verlauf in aktive Zeile einfügen
+            </button>
+          </div>
+        </div>
+
+        <!-- Export & Kopieren -->
+        <div class="el-card p-5 sm:p-6 space-y-3.5">
+          <h2 class="text-base font-semibold text-white">Fertigen Code kopieren</h2>
+
+          <!-- Export Typ Auswahl -->
+          <div class="grid grid-cols-3 gap-1.5 bg-[#0b0d12] p-1 rounded-xl border border-white/10 text-xs">
+            <button onclick="setExportType('vanilla')" id="expVanilla" class="py-1.5 px-2 rounded-lg bg-indigo-600 text-white font-medium cursor-pointer transition">
+              server.properties
+            </button>
+            <button onclick="setExportType('minimessage')" id="expMini" class="py-1.5 px-2 rounded-lg text-gray-400 hover:text-white font-medium cursor-pointer transition">
+              MiniMessage
+            </button>
+            <button onclick="setExportType('plugin')" id="expPlugin" class="py-1.5 px-2 rounded-lg text-gray-400 hover:text-white font-medium cursor-pointer transition">
+              Plugins (&amp;)
+            </button>
+          </div>
+
+          <p id="exportHint" class="text-xs text-gray-400">
+            Für die Standard <code class="text-indigo-300">server.properties</code> (nutzt <code class="text-indigo-300">\u00A7</code> &amp; <code class="text-indigo-300">\n</code>).
+          </p>
+
+          <div class="relative">
+            <textarea
+              id="exportOutput"
+              readonly
+              rows="3"
+              class="w-full p-3 rounded-xl bg-[#0b0d12] border border-white/10 text-xs font-mono text-emerald-300 focus:outline-none resize-none"
+            ></textarea>
+          </div>
+
+          <button onclick="copyExportCode()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-emerald-900/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Code in Zwischenablage kopieren</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 pointer-events-none opacity-0 translate-y-3 bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-emerald-400/30 text-sm font-medium flex items-center gap-2">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText">Erfolgreich kopiert!</span>
+  </div>
+
+  <script>
+    // Klassische 16 Minecraft-Farben
+    const MC_COLORS = [
+      { code: '0', name: 'Schwarz', mini: 'black', hex: '#000000' },
+      { code: '1', name: 'Dunkelblau', mini: 'dark_blue', hex: '#0000AA' },
+      { code: '2', name: 'Dunkelgrün', mini: 'dark_green', hex: '#00AA00' },
+      { code: '3', name: 'Dunkelaqua', mini: 'dark_aqua', hex: '#00AAAA' },
+      { code: '4', name: 'Dunkelrot', mini: 'dark_red', hex: '#AA0000' },
+      { code: '5', name: 'Dunkellila', mini: 'dark_purple', hex: '#AA00AA' },
+      { code: '6', name: 'Gold', mini: 'gold', hex: '#FFAA00' },
+      { code: '7', name: 'Grau', mini: 'gray', hex: '#AAAAAA' },
+      { code: '8', name: 'Dunkelgrau', mini: 'dark_gray', hex: '#555555' },
+      { code: '9', name: 'Blau', mini: 'blue', hex: '#5555FF' },
+      { code: 'a', name: 'Grün', mini: 'green', hex: '#55FF55' },
+      { code: 'b', name: 'Aqua', mini: 'aqua', hex: '#55FFFF' },
+      { code: 'c', name: 'Rot', mini: 'red', hex: '#FF5555' },
+      { code: 'd', name: 'Helllila', mini: 'light_purple', hex: '#FF55FF' },
+      { code: 'e', name: 'Gelb', mini: 'yellow', hex: '#FFFF55' },
+      { code: 'f', name: 'Weiß', mini: 'white', hex: '#FFFFFF' }
+    ];
+
+    let activeInput = null;
+    let formatMode = 'legacy'; // 'legacy' oder 'minimessage'
+    let exportType = 'vanilla'; // 'vanilla', 'minimessage', 'plugin'
+    let isCentered = false;
+    let suggestedMode = null;
+    const STORAGE_KEY = 'eliweg22_motd_draft_v1';
+
+    // Exakte Minecraft Default-Font Zeichenbreiten in Pixeln (Standard = 6px inkl. 1px Abstand)
+    const MC_CHAR_WIDTHS = {
+      ' ': 4, '!': 2, '"': 5, '#': 6, '$': 6, '%': 6, '&': 6, "'": 3,
+      '(': 5, ')': 5, '*': 5, '+': 6, ',': 2, '-': 6, '.': 2, '/': 6,
+      '0': 6, '1': 6, '2': 6, '3': 6, '4': 6, '5': 6, '6': 6, '7': 6, '8': 6, '9': 6,
+      ':': 2, ';': 2, '<': 5, '=': 6, '>': 5, '?': 6, '@': 7,
+      'A': 6, 'B': 6, 'C': 6, 'D': 6, 'E': 6, 'F': 6, 'G': 6, 'H': 6, 'I': 4, 'J': 6,
+      'K': 6, 'L': 6, 'M': 6, 'N': 6, 'O': 6, 'P': 6, 'Q': 6, 'R': 6, 'S': 6, 'T': 6,
+      'U': 6, 'V': 6, 'W': 6, 'X': 6, 'Y': 6, 'Z': 6,
+      '[': 4, '\\': 6, ']': 4, '^': 6, '_': 6, '`': 3,
+      'a': 6, 'b': 6, 'c': 6, 'd': 6, 'e': 6, 'f': 5, 'g': 6, 'h': 6, 'i': 2, 'j': 6,
+      'k': 5, 'l': 3, 'm': 6, 'n': 6, 'o': 6, 'p': 6, 'q': 6, 'r': 6, 's': 6, 't': 4,
+      'u': 6, 'v': 6, 'w': 6, 'x': 6, 'y': 6, 'z': 6,
+      '{': 5, '|': 2, '}': 5, '~': 7, '»': 6, '«': 6, '•': 3, '┃': 2, '★': 7, '✔': 6, '✖': 6
+    };
+
+    // Initialisierung nach dem Laden
+    window.addEventListener('DOMContentLoaded', () => {
+      activeInput = document.getElementById('line1Input');
+      renderColorPalette();
+
+      // Prüfe zuerst URL-Parameter (?motd=...) für geteilte Links, sonst localStorage, sonst Vorlage
+      if (!loadFromUrlParam()) {
+        if (!loadFromLocalStorage()) {
+          applyPreset('network');
+        }
+      }
+
+      // Hex Picker Listener
+      document.getElementById('singleHexPicker').addEventListener('input', (e) => {
+        document.getElementById('singleHexText').value = e.target.value.toUpperCase();
+      });
+    });
+
+    // Farbpalette rendern mit Hover-Tooltips
+    function renderColorPalette() {
+      const container = document.getElementById('colorPalette');
+      container.innerHTML = '';
+      MC_COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-btn has-tooltip h-8 rounded-lg border border-white/20 flex items-center justify-center text-[11px] font-mono font-bold shadow-sm cursor-pointer';
+        btn.style.backgroundColor = c.hex;
+        const darkText = ['a', 'b', 'e', 'f', '6', '7'].includes(c.code);
+        btn.style.color = darkText ? '#000000' : '#FFFFFF';
+        btn.textContent = '&' + c.code;
+        btn.setAttribute('data-tooltip', `&${c.code} – ${c.name} (<${c.mini}>)`);
+        btn.onclick = () => insertColor(c);
+        container.appendChild(btn);
+      });
+    }
+
+    // Server-Icon Upload (64x64 Vorschau)
+    function handleIconUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('serverIconImg');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        document.getElementById('serverIconDefault').classList.add('hidden');
+        document.getElementById('resetIconBtn').classList.remove('hidden');
+        showToast('Server-Icon in der Vorschau geladen!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetServerIcon() {
+      const img = document.getElementById('serverIconImg');
+      img.src = '';
+      img.classList.add('hidden');
+      document.getElementById('serverIconDefault').classList.remove('hidden');
+      document.getElementById('resetIconBtn').classList.add('hidden');
+      document.getElementById('serverIconInput').value = '';
+    }
+
+    // Exakte Minecraft Pixelbreite einer Zeile berechnen (inkl. Bold +1px pro Zeichen)
+    function calculateMinecraftLineWidth(rawText) {
+      // MiniMessage Tags grob in Legacy umwandeln für konsistente Messung
+      let processed = rawText.replace(/<gradient:[^>]+>(.*?)<\/gradient>/gi, '$1');
+      processed = processed.replace(/<(bold|b)>/gi, '&l').replace(/<\/(bold|b)>/gi, '&r');
+      processed = processed.replace(/<[^>]+>/g, '');
+
+      let width = 0;
+      let isBold = false;
+
+      for (let i = 0; i < processed.length; i++) {
+        const ch = processed[i];
+        if ((ch === '&' || ch === '§') && i + 1 < processed.length) {
+          if (processed[i + 1] === '#' && i + 7 < processed.length && /^#[0-9A-Fa-f]{6}$/.test(processed.slice(i + 1, i + 8))) {
+            isBold = false;
+            i += 7;
+            continue;
+          }
+          const code = processed[i + 1].toLowerCase();
+          if (/[0-9a-f]/.test(code) || code === 'r') {
+            isBold = false;
+            i++;
+            continue;
+          } else if (code === 'l') {
+            isBold = true;
+            i++;
+            continue;
+          } else if (/[onmk]/.test(code)) {
+            i++;
+            continue;
+          }
+        }
+        const charW = MC_CHAR_WIDTHS[ch] || 6;
+        width += charW + (isBold && ch !== ' ' ? 1 : 0);
+      }
+      return width;
+    }
+
+    // Zeilen automatisch für Minecraft (270px MOTD-Breite) mit Leerzeichen zentrieren
+    function autoCenterLines() {
+      const MC_MOTD_MAX_PX = 266; // Optimale MOTD-Breite in Minecraft Java
+      const SPACE_PX = 4; // Ein Leerzeichen ist in Minecraft exakt 4px breit
+
+      ['line1Input', 'line2Input'].forEach(id => {
+        const input = document.getElementById(id);
+        // Führende Leerzeichen erst entfernen, um doppeltes Zentrieren zu vermeiden
+        const trimmed = input.value.replace(/^\s+/, '');
+        if (!trimmed) return;
+
+        const textWidth = calculateMinecraftLineWidth(trimmed);
+        if (textWidth < MC_MOTD_MAX_PX) {
+          const paddingPx = (MC_MOTD_MAX_PX - textWidth) / 2;
+          const spacesCount = Math.max(0, Math.round(paddingPx / SPACE_PX));
+          input.value = ' '.repeat(spacesCount) + trimmed;
+        } else {
+          input.value = trimmed;
+        }
+      });
+
+      updateAll();
+      showToast('Zeilen exakt für Minecraft zentriert!');
+    }
+
+    // Eingabemodus wechseln (Standard vs. MiniMessage)
+    function setFormatMode(mode) {
+      formatMode = mode;
+      const legacyBtn = document.getElementById('modeLegacyBtn');
+      const miniBtn = document.getElementById('modeMiniBtn');
+      if (mode === 'legacy') {
+        legacyBtn.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition cursor-pointer';
+        miniBtn.className = 'px-2.5 py-1 rounded-md text-gray-400 hover:text-white font-medium transition cursor-pointer';
+      } else {
+        miniBtn.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition cursor-pointer';
+        legacyBtn.className = 'px-2.5 py-1 rounded-md text-gray-400 hover:text-white font-medium transition cursor-pointer';
+      }
+      updateAll();
+    }
+
+    // Farbe an Cursor-Position einfügen
+    function insertColor(colorObj) {
+      if (formatMode === 'minimessage') {
+        insertText(`<${colorObj.mini}>`);
+      } else {
+        insertText(`&${colorObj.code}`);
+      }
+    }
+
+    // Formatierung einfügen
+    function insertFormat(legacyCode, miniTag) {
+      if (formatMode === 'minimessage') {
+        insertText(`<${miniTag}>`);
+      } else {
+        insertText(`&${legacyCode}`);
+      }
+    }
+
+    // Einzelne Hex-Farbe einfügen
+    function insertSingleHex() {
+      let hex = document.getElementById('singleHexText').value.trim();
+      if (!hex.startsWith('#')) hex = '#' + hex;
+      if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+        showToast('Ungültiger Hex-Code!', true);
+        return;
+      }
+      if (formatMode === 'minimessage') {
+        insertText(`<${hex.toLowerCase()}>`);
+      } else {
+        insertText(`&${hex.toLowerCase()}`);
+      }
+    }
+
+    function syncHexInput(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.getElementById('singleHexPicker').value = val;
+      }
+    }
+
+    function toggleMidColor() {
+      const useMid = document.getElementById('useMidColor').checked;
+      const grid = document.getElementById('gradColorGrid');
+      const midContainer = document.getElementById('gradMidContainer');
+      if (useMid) {
+        grid.classList.remove('grid-cols-2');
+        grid.classList.add('grid-cols-3');
+        midContainer.classList.remove('hidden');
+        midContainer.classList.add('flex');
+      } else {
+        grid.classList.remove('grid-cols-3');
+        grid.classList.add('grid-cols-2');
+        midContainer.classList.add('hidden');
+        midContainer.classList.remove('flex');
+      }
+      updateGradPreview();
+    }
+
+    function updateGradPreview() {
+      const s = document.getElementById('gradStart').value;
+      const m = document.getElementById('gradMid').value;
+      const e = document.getElementById('gradEnd').value;
+      const useMid = document.getElementById('useMidColor').checked;
+      const bar = document.getElementById('gradBarPreview');
+      if (useMid) {
+        bar.style.background = `linear-gradient(90deg, ${s}, ${m}, ${e})`;
+      } else {
+        bar.style.background = `linear-gradient(90deg, ${s}, ${e})`;
+      }
+    }
+
+    // Hex-Farbverlauf (2 oder 3 Farben) berechnen & einfügen
+    function insertGradient() {
+      const startHex = document.getElementById('gradStart').value;
+      const midHex = document.getElementById('gradMid').value;
+      const endHex = document.getElementById('gradEnd').value;
+      const useMid = document.getElementById('useMidColor').checked;
+      const text = document.getElementById('gradTextInput').value || 'SERVER';
+      const isBold = document.getElementById('gradBold').checked;
+
+      if (formatMode === 'minimessage') {
+        const boldOpen = isBold ? '<bold>' : '';
+        const boldClose = isBold ? '</bold>' : '';
+        const stops = useMid ? `${startHex}:${midHex}:${endHex}` : `${startHex}:${endHex}`;
+        insertText(`<gradient:${stops}>${boldOpen}${text}${boldClose}</gradient>`);
+      } else {
+        const chars = Array.from(text);
+        const len = chars.length;
+        let result = '';
+        for (let i = 0; i < len; i++) {
+          const ratio = len === 1 ? 0 : i / (len - 1);
+          let hex;
+          if (useMid) {
+            if (ratio <= 0.5) {
+              hex = interpolateHex(startHex, midHex, ratio * 2);
+            } else {
+              hex = interpolateHex(midHex, endHex, (ratio - 0.5) * 2);
+            }
+          } else {
+            hex = interpolateHex(startHex, endHex, ratio);
+          }
+          result += `&${hex}${isBold ? '&l' : ''}${chars[i]}`;
+        }
+        insertText(result);
+      }
+    }
+
+    // Lineare RGB-Interpolation zwischen zwei Hex-Farben
+    function interpolateHex(hex1, hex2, factor) {
+      const r1 = parseInt(hex1.slice(1, 3), 16);
+      const g1 = parseInt(hex1.slice(3, 5), 16);
+      const b1 = parseInt(hex1.slice(5, 7), 16);
+
+      const r2 = parseInt(hex2.slice(1, 3), 16);
+      const g2 = parseInt(hex2.slice(3, 5), 16);
+      const b2 = parseInt(hex2.slice(5, 7), 16);
+
+      const r = Math.round(r1 + factor * (r2 - r1));
+      const g = Math.round(g1 + factor * (g2 - g1));
+      const b = Math.round(b1 + factor * (b2 - b1));
+
+      return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Text an Cursor-Position des aktiven Inputs einfügen
+    function insertText(str) {
+      if (!activeInput) activeInput = document.getElementById('line1Input');
+      const start = activeInput.selectionStart || 0;
+      const end = activeInput.selectionEnd || 0;
+      const val = activeInput.value;
+      activeInput.value = val.substring(0, start) + str + val.substring(end);
+      activeInput.focus();
+      activeInput.selectionStart = activeInput.selectionEnd = start + str.length;
+      updateAll();
+    }
+
+    // Vorlagen laden
+    function applyPreset(type) {
+      const l1 = document.getElementById('line1Input');
+      const l2 = document.getElementById('line2Input');
+
+      if (type === 'network') {
+        l1.value = '&#6366f1&lE&#7b62f2&lL&#925ef3&lI&#aa5af4&lW&#c156f5&lE&#d952f6&lG&#f04ef7&l2&#ec4899&l2 &8» &fDein Minecraft Netzwerk';
+        l2.value = '&a✔ &7CityBuild &8• &bSkyBlock &8• &eKnockFFA &8┃ &d1.21+';
+      } else if (type === 'smp') {
+        l1.value = '&#22c55e&lSURVIVAL SMP &8┃ &7Vanilla+ Erlebnis &8(&a1.21.4&8)';
+        l2.value = '&7Baue mit Freunden, handle & entdecke neue Welten! &e★';
+      } else if (type === 'maintenance') {
+        l1.value = '&#f59e0b&l⚠ WARTUNGSARBEITEN ⚠ &8» &7Server-Update';
+        l2.value = '&7Wir arbeiten gerade an neuen Features. &fBis gleich!';
+      }
+      updateAll();
+    }
+
+    // Zentrier-Vorschau umschalten
+    function toggleCenterPreview() {
+      isCentered = !isCentered;
+      const p1 = document.getElementById('previewLine1');
+      const p2 = document.getElementById('previewLine2');
+      const btn = document.getElementById('centerBtn');
+      if (isCentered) {
+        p1.classList.add('text-center');
+        p2.classList.add('text-center');
+        btn.classList.add('bg-indigo-600/30', 'text-indigo-300', 'border-indigo-500/40');
+      } else {
+        p1.classList.remove('text-center');
+        p2.classList.remove('text-center');
+        btn.classList.remove('bg-indigo-600/30', 'text-indigo-300', 'border-indigo-500/40');
+      }
+    }
+
+    // Parser: Wandelt Legacy (&a, &#RRGGBB, &l) UND MiniMessage (<green>, <#RRGGBB>, <gradient:...>) in HTML um
+    function parseMinecraftToHTML(rawText) {
+      if (!rawText) return '';
+
+      // 1. MiniMessage Gradienten (2 oder mehr Hex-Stops) vorab in Einzelzeichen-Hex umwandeln
+      let processed = rawText.replace(/<gradient:((?:#[0-9a-fA-F]{6}:?)+)>(.*?)<\/gradient>/gi, (_, stopsStr, inner) => {
+        const stops = stopsStr.split(':').filter(Boolean);
+        if (stops.length < 2) return inner;
+        const isBold = /<(bold|b)>/i.test(inner);
+        const cleanInner = inner.replace(/<\/?(bold|b)>/gi, '');
+        const chars = Array.from(cleanInner);
+        return chars.map((ch, idx) => {
+          const ratio = chars.length === 1 ? 0 : idx / (chars.length - 1);
+          const scaledPos = ratio * (stops.length - 1);
+          const segIndex = Math.min(Math.floor(scaledPos), stops.length - 2);
+          const segRatio = scaledPos - segIndex;
+          const hex = interpolateHex(stops[segIndex], stops[segIndex + 1], segRatio);
+          return `&${hex}${isBold ? '&l' : ''}${ch}`;
+        }).join('');
+      });
+
+      // 2. Einfache MiniMessage Tags in Legacy-Äquivalente übersetzen für einheitliches Rendering
+      const miniMap = {
+        'black': '&0', 'dark_blue': '&1', 'dark_green': '&2', 'dark_aqua': '&3',
+        'dark_red': '&4', 'dark_purple': '&5', 'gold': '&6', 'gray': '&7',
+        'dark_gray': '&8', 'blue': '&9', 'green': '&a', 'aqua': '&b',
+        'red': '&c', 'light_purple': '&d', 'yellow': '&e', 'white': '&f',
+        'bold': '&l', 'b': '&l', 'italic': '&o', 'i': '&o', 'em': '&o',
+        'underlined': '&n', 'u': '&n', 'strikethrough': '&m', 'st': '&m',
+        'obfuscated': '&k', 'obf': '&k', 'reset': '&r'
+      };
+
+      processed = processed.replace(/<(#[0-9a-fA-F]{6})>/g, '&$1');
+      processed = processed.replace(/<\/?([a-z_]+)>/gi, (match, tag) => {
+        if (match.startsWith('</')) return '&r';
+        const lower = tag.toLowerCase();
+        return miniMap[lower] || match;
+      });
+
+      // 3. Zeichenweise parsen & HTML-Spans bauen
+      let color = '#AAAAAA';
+      let bold = false;
+      let italic = false;
+      let underline = false;
+      let strike = false;
+      let magic = false;
+
+      let html = '';
+      let buffer = '';
+
+      function flushBuffer() {
+        if (!buffer) return;
+        const escaped = buffer
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        let styles = [`color:${color}`];
+        if (bold) styles.push('font-weight:700');
+        if (italic) styles.push('font-style:italic');
+        let deco = [];
+        if (underline) deco.push('underline');
+        if (strike) deco.push('line-through');
+        if (deco.length) styles.push(`text-decoration:${deco.join(' ')}`);
+
+        const cls = magic ? ' class="mc-magic"' : '';
+        html += `<span style="${styles.join(';')}"${cls}>${escaped}</span>`;
+        buffer = '';
+      }
+
+      for (let i = 0; i < processed.length; i++) {
+        const ch = processed[i];
+        if ((ch === '&' || ch === '§') && i + 1 < processed.length) {
+          // Prüfe auf Hex-Format &#RRGGBB
+          if (processed[i + 1] === '#' && i + 7 < processed.length) {
+            const potentialHex = processed.slice(i + 1, i + 8);
+            if (/^#[0-9a-fA-F]{6}$/.test(potentialHex)) {
+              flushBuffer();
+              color = potentialHex;
+              bold = false;
+              italic = false;
+              underline = false;
+              strike = false;
+              magic = false;
+              i += 7;
+              continue;
+            }
+          }
+
+          // Prüfe auf klassischen Code (&0-9, &a-f, &k-o, &r)
+          const code = processed[i + 1].toLowerCase();
+          const foundColor = MC_COLORS.find(c => c.code === code);
+          if (foundColor) {
+            flushBuffer();
+            color = foundColor.hex;
+            bold = false;
+            italic = false;
+            underline = false;
+            strike = false;
+            magic = false;
+            i++;
+            continue;
+          } else if (code === 'l') {
+            flushBuffer();
+            bold = true;
+            i++;
+            continue;
+          } else if (code === 'o') {
+            flushBuffer();
+            italic = true;
+            i++;
+            continue;
+          } else if (code === 'n') {
+            flushBuffer();
+            underline = true;
+            i++;
+            continue;
+          } else if (code === 'm') {
+            flushBuffer();
+            strike = true;
+            i++;
+            continue;
+          } else if (code === 'k') {
+            flushBuffer();
+            magic = true;
+            i++;
+            continue;
+          } else if (code === 'r') {
+            flushBuffer();
+            color = '#AAAAAA';
+            bold = false;
+            italic = false;
+            underline = false;
+            strike = false;
+            magic = false;
+            i++;
+            continue;
+          }
+        }
+        buffer += ch;
+      }
+
+      flushBuffer();
+      return html;
+    }
+
+    // Export-Typ wechseln (server.properties, MiniMessage, Plugins)
+    function setExportType(type) {
+      exportType = type;
+      const btns = {
+        vanilla: document.getElementById('expVanilla'),
+        minimessage: document.getElementById('expMini'),
+        plugin: document.getElementById('expPlugin')
+      };
+
+      Object.keys(btns).forEach(key => {
+        if (!btns[key]) return;
+        if (key === type) {
+          btns[key].className = 'py-1.5 px-2 rounded-lg bg-indigo-600 text-white font-medium cursor-pointer transition';
+        } else {
+          btns[key].className = 'py-1.5 px-2 rounded-lg text-gray-400 hover:text-white font-medium cursor-pointer transition';
+        }
+      });
+
+      const hint = document.getElementById('exportHint');
+      if (type === 'vanilla') {
+        hint.innerHTML = 'Für die Standard <code class="text-indigo-300">server.properties</code> (nutzt <code class="text-indigo-300">\\u00A7</code> &amp; <code class="text-indigo-300">\\n</code>).';
+      } else if (type === 'minimessage') {
+        hint.innerHTML = 'Für moderne Plugins wie <code class="text-indigo-300">MiniMOTD</code>, <code class="text-indigo-300">Velocity</code> oder <code class="text-indigo-300">Paper</code>.';
+      } else {
+        hint.innerHTML = 'Für ServerListPlus, EssentialsX oder BungeeCord (<code class="text-indigo-300">&amp;</code>-Codes).';
+      }
+
+      updateExportBox();
+      saveToLocalStorage();
+    }
+
+    // Export-Textfeld aktualisieren
+    function updateExportBox() {
+      const l1 = document.getElementById('line1Input').value;
+      const l2 = document.getElementById('line2Input').value;
+      const out = document.getElementById('exportOutput');
+
+      if (exportType === 'vanilla') {
+        const convertVanilla = (str) => {
+          return str
+            .replace(/&#([0-9a-fA-F]{6})/g, (_, hex) => {
+              return '\\u00A7x' + hex.split('').map(c => '\\u00A7' + c.toLowerCase()).join('');
+            })
+            .replace(/&([0-9a-fk-orA-FK-OR])/g, (_, code) => '\\u00A7' + code.toLowerCase());
+        };
+        const c1 = convertVanilla(l1);
+        const c2 = convertVanilla(l2);
+        out.value = `motd=${c1}${l2 ? '\\n' + c2 : ''}`;
+      } else if (exportType === 'minimessage') {
+        const toMini = (str) => {
+          const map = {
+            '0': '<black>', '1': '<dark_blue>', '2': '<dark_green>', '3': '<dark_aqua>',
+            '4': '<dark_red>', '5': '<dark_purple>', '6': '<gold>', '7': '<gray>',
+            '8': '<dark_gray>', '9': '<blue>', 'a': '<green>', 'b': '<aqua>',
+            'c': '<red>', 'd': '<light_purple>', 'e': '<yellow>', 'f': '<white>',
+            'l': '<bold>', 'o': '<italic>', 'n': '<underlined>', 'm': '<strikethrough>',
+            'k': '<obfuscated>', 'r': '<reset>'
+          };
+          return str
+            .replace(/&#([0-9a-fA-F]{6})/g, '<#$1>')
+            .replace(/&([0-9a-fk-orA-FK-OR])/g, (_, c) => map[c.toLowerCase()] || `&${c}`);
+        };
+        out.value = `${toMini(l1)}${l2 ? '\n' + toMini(l2) : ''}`;
+      } else {
+        out.value = `${l1}${l2 ? '\\n' + l2 : ''}`;
+      }
+    }
+
+    // Syntax-Check: Warnt, wenn Tags nicht zum gewählten Editor-Modus passen
+    function checkSyntaxMismatch(l1, l2) {
+      const combined = l1 + ' ' + l2;
+      const warningBox = document.getElementById('syntaxWarning');
+      const warningText = document.getElementById('syntaxWarningText');
+      const switchBtn = document.getElementById('syntaxSwitchBtn');
+
+      const hasMiniTags = /<(gradient:|#[0-9a-fA-F]{6}|bold|italic|green|red|aqua|gold|yellow|blue|gray|white|black|light_purple|dark_[a-z]+)>/i.test(combined);
+      const hasLegacyCodes = /(&[0-9a-fk-or]|&#[0-9a-fA-F]{6})/i.test(combined);
+
+      if (formatMode === 'legacy' && hasMiniTags) {
+        suggestedMode = 'minimessage';
+        warningText.textContent = 'Du nutzt MiniMessage-Tags (<...>), bist aber im Standard-Modus (&).';
+        switchBtn.textContent = 'Zu MiniMessage wechseln';
+        warningBox.classList.remove('hidden');
+      } else if (formatMode === 'minimessage' && hasLegacyCodes) {
+        suggestedMode = 'legacy';
+        warningText.textContent = 'Du nutzt klassische &-Farbcodes, bist aber im MiniMessage-Modus.';
+        switchBtn.textContent = 'Zu Standard (&) wechseln';
+        warningBox.classList.remove('hidden');
+      } else {
+        suggestedMode = null;
+        warningBox.classList.add('hidden');
+      }
+    }
+
+    function switchToSuggestedMode() {
+      if (suggestedMode) {
+        setFormatMode(suggestedMode);
+        if (suggestedMode === 'minimessage') setExportType('minimessage');
+      }
+    }
+
+    // Automatisch im localStorage speichern
+    function saveToLocalStorage() {
+      try {
+        const data = {
+          l1: document.getElementById('line1Input').value,
+          l2: document.getElementById('line2Input').value,
+          mode: formatMode,
+          exp: exportType
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Ignorieren falls Storage blockiert ist
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (typeof data.l1 === 'string') document.getElementById('line1Input').value = data.l1;
+        if (typeof data.l2 === 'string') document.getElementById('line2Input').value = data.l2;
+        if (data.mode) setFormatMode(data.mode);
+        if (data.exp) setExportType(data.exp);
+        updateAll();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Teilen-Link (Base64 in URL-Parameter ?motd=...)
+    function shareDraftLink() {
+      const payload = {
+        l1: document.getElementById('line1Input').value,
+        l2: document.getElementById('line2Input').value,
+        m: formatMode
+      };
+      // UTF-8 sicher Base64 kodieren
+      const jsonStr = JSON.stringify(payload);
+      const base64 = btoa(encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode('0x' + p1)));
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('motd', base64);
+      const shareUrl = url.toString();
+
+      // URL in Adresszeile aktualisieren ohne Neuladen
+      try {
+        window.history.replaceState({}, '', shareUrl);
+      } catch (e) {}
+
+      // In Zwischenablage kopieren
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      showToast('Teilen-Link in die Zwischenablage kopiert!');
+    }
+
+    function loadFromUrlParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const encoded = params.get('motd');
+        if (!encoded) return false;
+
+        const jsonStr = decodeURIComponent(Array.prototype.map.call(atob(encoded), c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+        const data = JSON.parse(jsonStr);
+        if (typeof data.l1 === 'string') document.getElementById('line1Input').value = data.l1;
+        if (typeof data.l2 === 'string') document.getElementById('line2Input').value = data.l2;
+        if (data.m) setFormatMode(data.m);
+        updateAll();
+        showToast('Geteilter MOTD-Entwurf geladen!');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Alles aktualisieren
+    function updateAll() {
+      const l1 = document.getElementById('line1Input').value;
+      const l2 = document.getElementById('line2Input').value;
+
+      document.getElementById('previewLine1').innerHTML = parseMinecraftToHTML(l1);
+      document.getElementById('previewLine2').innerHTML = parseMinecraftToHTML(l2);
+
+      // Sichtbare Zeichen zählen (ohne Farbcodes)
+      const visible1 = l1.replace(/&#[0-9a-fA-F]{6}|&[0-9a-fk-or]|<[^>]+>/gi, '').length;
+      const visible2 = l2.replace(/&#[0-9a-fA-F]{6}|&[0-9a-fk-or]|<[^>]+>/gi, '').length;
+      document.getElementById('charCount1').textContent = `${visible1} sichtbare Zeichen`;
+      document.getElementById('charCount2').textContent = `${visible2} sichtbare Zeichen`;
+
+      checkSyntaxMismatch(l1, l2);
+      updateExportBox();
+      saveToLocalStorage();
+    }
+
+    // Kopieren in die Zwischenablage (sicher für iFrames via execCommand)
+    function copyExportCode() {
+      const textarea = document.getElementById('exportOutput');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('MOTD-Code in die Zwischenablage kopiert!');
+      } catch (err) {
+        showToast('Kopieren fehlgeschlagen – bitte manuell kopieren.', true);
+      }
+      window.getSelection().removeAllRanges();
+    }
+
+    // Toast-Benachrichtigung anzeigen
+    let toastTimeout;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+
+      if (isError) {
+        toast.classList.remove('bg-emerald-600', 'border-emerald-400/30');
+        toast.classList.add('bg-rose-600', 'border-rose-400/30');
+      } else {
+        toast.classList.remove('bg-rose-600', 'border-rose-400/30');
+        toast.classList.add('bg-emerald-600', 'border-emerald-400/30');
+      }
+
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
